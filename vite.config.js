@@ -3,7 +3,7 @@ import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
-  base: process.env.VITE_UI_BASE || '/',
+  base: process.env.VITE_UI_BASE || '/web-browser',
   plugins: [vue()],
   server: {
     proxy: {

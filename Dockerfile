@@ -5,7 +5,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-ARG UI_BASE=/
+ARG UI_BASE
 ENV VITE_UI_BASE=$UI_BASE
 
 COPY . .
