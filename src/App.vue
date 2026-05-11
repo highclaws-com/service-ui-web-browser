@@ -44,7 +44,7 @@
 
     <Toolbar class="header-glass">
       <template #start>
-        <Button icon="pi pi-home" text rounded class="drawer-toggle" :aria-label="t('console')" v-tooltip.bottom="t('console')" @click="goConsole" />
+        <Button icon="pi pi-home" text rounded class="drawer-toggle" :aria-label="t('console')" v-tooltip.bottom="t('console')" @click="goHome" />
         <div class="title-block">
           <span class="toolbar-title">{{ t('app_title') }}</span>
         </div>
@@ -148,8 +148,9 @@ const onLangClick = (event) => {
   langMenu.value.toggle(event)
 }
 
-const goConsole = () => {
-  window.location.href = config.value.homeUrl
+const goHome = () => {
+  const url = config.value.homeUrl
+  window.location.href = url.startsWith('http') ? url : `https://${url}`
 }
 
 const syncBrowserColorScheme = async (reloadActive = false) => {
