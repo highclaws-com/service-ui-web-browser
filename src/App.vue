@@ -149,7 +149,7 @@ const onLangClick = (event) => {
 }
 
 const goConsole = () => {
-  window.location.href = '/console'
+  window.location.href = config.value.homeUrl
 }
 
 const syncBrowserColorScheme = async (reloadActive = false) => {
