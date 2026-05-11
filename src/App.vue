@@ -1,5 +1,5 @@
 <template>
-  <div class="browser-app" :class="{ 'fullscreen-mode': fullscreenMode, 'rotate-clockwise': rotateDirection === 'clockwise', 'rotate-counterclockwise': rotateDirection === 'counterclockwise' }">
+  <div class="browser-app" :class="{ 'fullscreen-mode': fullscreenMode }">
     <Drawer v-model:visible="drawerVisible" :modal="false" position="left" class="tabs-drawer" :base-z-index="3000">
       <template #container="{ closeCallback }">
         <aside class="drawer-shell">
@@ -127,7 +127,6 @@ const streamSrc = ref('')
 const streaming = ref(false)
 const isDark = ref(false)
 const fullscreenMode = ref(false)
-const rotateDirection = ref('none')
 const config = ref({ streamUrl: '../web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1' })
 let refreshTimer
 let streamStatusTimer
@@ -180,33 +179,8 @@ const toggleTheme = () => {
   syncBrowserColorScheme(true)
 }
 
-const getOrientationAngle = () => {
-  if (typeof window.orientation === 'number') {
-    return window.orientation
-  }
-  return window.screen?.orientation?.angle || 0
-}
-
 const toggleFullscreenMode = () => {
-  if (fullscreenMode.value) {
-    fullscreenMode.value = false
-    rotateDirection.value = 'none'
-    return
-  }
-
-  fullscreenMode.value = true
-  updateFullscreenLayout()
-}
-
-const updateFullscreenLayout = () => {
-  if (!fullscreenMode.value) return
-
-  if (window.innerHeight <= window.innerWidth) {
-    rotateDirection.value = 'none'
-    return
-  }
-
-  rotateDirection.value = Math.abs(getOrientationAngle()) === 180 ? 'counterclockwise' : 'clockwise'
+  fullscreenMode.value = !fullscreenMode.value
 }
 
 const api = async (path, options = {}) => {
@@ -290,10 +264,6 @@ const startStream = () => {
 }
 
 onMounted(async () => {
-  window.addEventListener('resize', updateFullscreenLayout)
-  window.addEventListener('orientationchange', updateFullscreenLayout)
-  window.visualViewport?.addEventListener('resize', updateFullscreenLayout)
-
   const savedTheme = localStorage.getItem('theme')
   if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
     isDark.value = true
@@ -317,9 +287,6 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
-  window.removeEventListener('resize', updateFullscreenLayout)
-  window.removeEventListener('orientationchange', updateFullscreenLayout)
-  window.visualViewport?.removeEventListener('resize', updateFullscreenLayout)
   window.clearInterval(refreshTimer)
   window.clearInterval(streamStatusTimer)
 })
@@ -629,24 +596,6 @@ onUnmounted(() => {
   aspect-ratio: auto;
 }
 
-.fullscreen-mode.rotate-clockwise .theater-card {
-  width: 100vh;
-  height: 100vw;
-  width: 100dvh;
-  height: 100dvw;
-  transform: rotate(90deg) translateY(-100%);
-  transform-origin: top left;
-}
-
-.fullscreen-mode.rotate-counterclockwise .theater-card {
-  width: 100vh;
-  height: 100vw;
-  width: 100dvh;
-  height: 100dvw;
-  transform: rotate(-90deg) translateX(-100%);
-  transform-origin: top left;
-}
-
 @keyframes pulse {
   0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.72); }
   70% { box-shadow: 0 0 0 0.55rem rgba(239, 68, 68, 0); }
@@ -701,13 +650,5 @@ onUnmounted(() => {
   margin: 0;
   border: 0;
   border-radius: 0;
-}
-
-.fullscreen-mode.rotate-clockwise .theater-card,
-.fullscreen-mode.rotate-counterclockwise .theater-card {
-  width: 100vh;
-  height: 100vw;
-  width: 100dvh;
-  height: 100dvw;
 }
 </style>
