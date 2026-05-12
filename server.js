@@ -13,7 +13,6 @@ const BROWSER_HOST = process.env.BROWSER_HOST || 'web_browser';
 const BROWSER_PORT = parseInt(process.env.BROWSER_PORT || '9223', 10);
 const STREAM_URL = process.env.BROWSER_STREAM_URL || '../web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1';
 const STREAM_HEALTH_URL = process.env.BROWSER_STREAM_HEALTH_URL || `http://${BROWSER_HOST}:8080/web-browser-webrtc/health`;
-const HOME_URL = process.env.HOME_URL;
 let browserColorScheme = 'light';
 
 app.use(express.json());
@@ -60,7 +59,7 @@ const setTargetColorScheme = async (id, scheme = browserColorScheme, reload = fa
 };
 
 app.get('/api/config', (req, res) => {
-  res.json({ streamUrl: STREAM_URL, homeUrl: HOME_URL });
+  res.json({ streamUrl: STREAM_URL });
 });
 
 app.get('/api/stream-status', async (req, res) => {

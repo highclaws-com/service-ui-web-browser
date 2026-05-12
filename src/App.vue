@@ -44,7 +44,7 @@
 
     <Toolbar class="header-glass">
       <template #start>
-        <Button icon="pi pi-home" text rounded class="drawer-toggle" :aria-label="t('console')" v-tooltip.bottom="t('console')" @click="goHome" />
+        <Button icon="pi pi-clone" rounded text size="small" class="drawer-toggle" :aria-label="t('open_tabs')" v-tooltip.bottom="t('open_tabs')" @click="drawerVisible = true" />
         <div class="title-block">
           <span class="toolbar-title">{{ t('app_title') }}</span>
         </div>
@@ -121,7 +121,34 @@ const { i18next, t } = useTranslation()
 const vTooltip = Tooltip
 
 const drawerVisible = ref(false)
-const tabs = ref([])
+const isLayoutDebug = import.meta.env.VITE_UI_LAYOUT_DEBUG === 'true'
+const mockData = {
+  tabs: Array.from({ length: 5 }, (_, groupIndex) => [
+    {
+      id: `mock-tab-${groupIndex + 1}-1`,
+      title: 'HighClaws Console',
+      url: 'https://console.highclaws.dev/sandboxes',
+      faviconUrl: 'https://www.google.com/s2/favicons?domain=highclaws.dev&sz=64',
+      type: 'page'
+    },
+    {
+      id: `mock-tab-${groupIndex + 1}-2`,
+      title: 'Vue Documentation',
+      url: 'https://vuejs.org/guide/introduction.html',
+      faviconUrl: 'https://www.google.com/s2/favicons?domain=vuejs.org&sz=64',
+      type: 'page'
+    },
+    {
+      id: `mock-tab-${groupIndex + 1}-3`,
+      title: 'GitHub Pull Request',
+      url: 'https://github.com/highclaws/core/pulls',
+      faviconUrl: 'https://github.githubassets.com/favicons/favicon.svg',
+      type: 'page'
+    }
+  ]).flat()
+}
+
+const tabs = ref(isLayoutDebug ? [...mockData.tabs] : [])
 const activeTargetId = ref('')
 const streamSrc = ref('')
 const streaming = ref(false)
@@ -145,11 +172,6 @@ const langItems = [
 
 const onLangClick = (event) => {
   langMenu.value.toggle(event)
-}
-
-const goHome = () => {
-  const url = config.value.homeUrl
-  window.location.href = url.startsWith('http') ? url : `https://${url}`
 }
 
 const syncBrowserColorScheme = async (reloadActive = false) => {
@@ -197,7 +219,15 @@ const loadConfig = async () => {
 }
 
 const loadTabs = async () => {
-  tabs.value = await api('/api/tabs')
+  if (isLayoutDebug) {
+    return
+  }
+
+  try {
+    tabs.value = await api('/api/tabs')
+  } catch (err) {
+    tabs.value = []
+  }
   if (!activeTargetId.value && tabs.value.length > 0) {
     activeTargetId.value = tabs.value[0].id
   }
