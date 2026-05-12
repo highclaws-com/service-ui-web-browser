@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import PrimeVue from 'primevue/config'
+import ToastService from 'primevue/toastservice'
 import { definePreset } from '@primeuix/themes'
 import Nora from '@primeuix/themes/nora'
 import i18next from 'i18next'
@@ -74,6 +75,7 @@ i18next.on('languageChanged', () => {
 
 createApp(App)
   .use(I18NextVue, { i18next })
+  .use(ToastService)
   .use(PrimeVue, {
     theme: {
       preset: HighClawsThemePreset,

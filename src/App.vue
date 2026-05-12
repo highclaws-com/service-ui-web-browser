@@ -1,5 +1,6 @@
 <template>
   <div class="browser-app" :class="{ 'fullscreen-mode': fullscreenMode }">
+    <Toast />
     <Drawer v-model:visible="drawerVisible" :modal="false" position="left" class="tabs-drawer" :base-z-index="3000">
       <template #container="{ closeCallback }">
         <aside class="drawer-shell">
@@ -76,7 +77,7 @@
       <section class="theater-card">
         <div class="theater-header">
           <div class="theater-controls">
-            <div class="tabs-control">
+            <div v-if="fullscreenMode" class="tabs-control">
               <Button icon="pi pi-clone" rounded text size="small" :aria-label="t('open_tabs')" v-tooltip.bottom="t('open_tabs')" @click="drawerVisible = true" />
             </div>
             <div class="nav-controls">
@@ -88,7 +89,10 @@
           <div class="address-pill">
             <span class="live-dot" :class="{ off: !streaming }" :title="streaming ? t('streaming') : t('off')" />
             <i class="pi pi-lock" />
-            <span class="address-text">{{ activeTab?.url || t('waiting_for_tab') }}</span>
+            <span class="address-text">
+              <span v-if="activeTab?.url" class="address-copy" v-tooltip.bottom="t('copy_url')" @click="copyActiveUrl">{{ activeTab.url }}</span>
+              <span v-else>{{ t('waiting_for_tab') }}</span>
+            </span>
           </div>
           <Button
             :icon="fullscreenMode ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
@@ -113,11 +117,14 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
 import Menu from 'primevue/menu'
+import Toast from 'primevue/toast'
 import Toolbar from 'primevue/toolbar'
 import Tooltip from 'primevue/tooltip'
+import { useToast } from 'primevue/usetoast'
 import { useTranslation } from 'i18next-vue'
 
 const { i18next, t } = useTranslation()
+const toast = useToast()
 const vTooltip = Tooltip
 
 const drawerVisible = ref(false)
@@ -203,6 +210,30 @@ const toggleTheme = () => {
 
 const toggleFullscreenMode = () => {
   fullscreenMode.value = !fullscreenMode.value
+}
+
+const copyActiveUrl = async () => {
+  const url = activeTab.value?.url
+  if (!url) return
+
+  try {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(url)
+    } else {
+      const textarea = document.createElement('textarea')
+      textarea.value = url
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    toast.add({ severity: 'success', summary: t('url_copied'), life: 2000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: t('url_copy_failed'), life: 2500 })
+  }
 }
 
 const api = async (path, options = {}) => {
@@ -565,6 +596,11 @@ onUnmounted(() => {
 .address-text {
   min-width: 0;
   flex: 1;
+}
+
+.address-copy {
+  display: inline-block;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -18,6 +18,9 @@
   "fullscreen": "全屏",
   "exit_fullscreen": "退出全屏",
   "waiting_for_tab": "等待浏览器响应...",
+  "copy_url": "复制 URL",
+  "url_copied": "URL 已复制",
+  "url_copy_failed": "无法复制 URL",
   "streaming": "正在串流",
   "off": "关闭"
 }

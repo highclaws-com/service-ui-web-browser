@@ -18,6 +18,9 @@
   "fullscreen": "全画面",
   "exit_fullscreen": "全画面を終了",
   "waiting_for_tab": "ブラウザの応答を待機中...",
+  "copy_url": "URLをコピー",
+  "url_copied": "URLをコピーしました",
+  "url_copy_failed": "URLをコピーできませんでした",
   "streaming": "配信中",
   "off": "オフ"
 }

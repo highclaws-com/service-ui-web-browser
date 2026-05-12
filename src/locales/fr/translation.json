@@ -18,6 +18,9 @@
   "fullscreen": "Plein ecran",
   "exit_fullscreen": "Quitter le plein ecran",
   "waiting_for_tab": "En attente de la reponse du navigateur...",
+  "copy_url": "Copier l'URL",
+  "url_copied": "URL copiee",
+  "url_copy_failed": "Impossible de copier l'URL",
   "streaming": "Diffusion",
   "off": "Arret"
 }
