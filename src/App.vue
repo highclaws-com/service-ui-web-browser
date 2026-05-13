@@ -94,18 +94,43 @@
               <span v-else>{{ t('waiting_for_tab') }}</span>
             </span>
           </div>
-          <Button
-            :icon="fullscreenMode ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
-            text
-            size="small"
-            :aria-label="fullscreenMode ? t('exit_fullscreen') : t('fullscreen')"
-            v-tooltip.bottom="fullscreenMode ? t('exit_fullscreen') : t('fullscreen')"
-            @click="toggleFullscreenMode"
-          />
+          <div class="view-actions">
+            <Button
+              icon="pi pi-objects-column"
+              text
+              size="small"
+              class="mobile-keyboard-button"
+              :aria-label="t('show_keyboard')"
+              v-tooltip.bottom="t('show_keyboard')"
+              @click="showMobileKeyboard"
+            />
+            <Button
+              :icon="fullscreenMode ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
+              text
+              size="small"
+              :aria-label="fullscreenMode ? t('exit_fullscreen') : t('fullscreen')"
+              v-tooltip.bottom="fullscreenMode ? t('exit_fullscreen') : t('fullscreen')"
+              @click="toggleFullscreenMode"
+            />
+          </div>
         </div>
 
         <div class="theater-view">
           <iframe v-if="streamSrc" :src="streamSrc" allow="clipboard-read *; clipboard-write *; autoplay" />
+          <textarea
+            ref="mobileKeyboardInput"
+            class="mobile-keyboard-input"
+            :aria-label="t('mobile_keyboard_input')"
+            autocomplete="off"
+            autocapitalize="sentences"
+            spellcheck="false"
+            inputmode="text"
+            @beforeinput="onMobileKeyboardBeforeInput"
+            @input="onMobileKeyboardInput"
+            @keydown="onMobileKeyboardKeydown"
+            @compositionstart="isComposingKeyboardInput = true"
+            @compositionend="onMobileKeyboardCompositionEnd"
+          />
         </div>
       </section>
     </main>
@@ -161,6 +186,8 @@ const streamSrc = ref('')
 const streaming = ref(false)
 const isDark = ref(false)
 const fullscreenMode = ref(false)
+const mobileKeyboardInput = ref()
+const isComposingKeyboardInput = ref(false)
 const config = ref({ streamUrl: '../web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1' })
 let refreshTimer
 let streamStatusTimer
@@ -316,6 +343,81 @@ const navigateForward = async () => {
 const reloadTab = async () => {
   await api(targetPath('/api/reload'), { method: 'POST' })
   await loadTabs()
+}
+
+const sendBrowserText = async (text) => {
+  if (!text) return
+  await api(targetPath('/api/type'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text })
+  }).catch(() => null)
+}
+
+const sendBrowserKey = async (key) => {
+  await api(targetPath('/api/key'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key })
+  }).catch(() => null)
+}
+
+const clearMobileKeyboardInput = () => {
+  if (mobileKeyboardInput.value) {
+    mobileKeyboardInput.value.value = ''
+  }
+}
+
+const showMobileKeyboard = () => {
+  clearMobileKeyboardInput()
+  mobileKeyboardInput.value?.focus({ preventScroll: true })
+}
+
+const onMobileKeyboardInput = async (event) => {
+  if (isComposingKeyboardInput.value) return
+  const text = event.target.value
+  clearMobileKeyboardInput()
+  await sendBrowserText(text)
+}
+
+const onMobileKeyboardBeforeInput = async (event) => {
+  if (isComposingKeyboardInput.value) return
+
+  if (event.inputType === 'deleteContentBackward') {
+    event.preventDefault()
+    clearMobileKeyboardInput()
+    await sendBrowserKey('Backspace')
+    return
+  }
+
+  if (event.inputType === 'insertLineBreak') {
+    event.preventDefault()
+    clearMobileKeyboardInput()
+    await sendBrowserKey('Enter')
+    return
+  }
+
+  if ((event.inputType === 'insertText' || event.inputType === 'insertFromPaste') && event.data) {
+    event.preventDefault()
+    clearMobileKeyboardInput()
+    await sendBrowserText(event.data)
+  }
+}
+
+const onMobileKeyboardCompositionEnd = async (event) => {
+  isComposingKeyboardInput.value = false
+  const text = event.target.value
+  clearMobileKeyboardInput()
+  await sendBrowserText(text)
+}
+
+const onMobileKeyboardKeydown = async (event) => {
+  const passthroughKeys = new Set(['Backspace', 'Enter', 'Tab', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'Escape'])
+  if (!passthroughKeys.has(event.key)) return
+
+  event.preventDefault()
+  clearMobileKeyboardInput()
+  await sendBrowserKey(event.key)
 }
 
 const startStream = () => {
@@ -606,6 +708,26 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
+.view-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mobile-keyboard-button {
+  display: none;
+}
+
+.mobile-keyboard-input {
+  position: fixed;
+  left: -1000px;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .theater-view {
   position: relative;
   width: 100%;
@@ -686,6 +808,12 @@ onUnmounted(() => {
     border-left: 0;
     border-right: 0;
     border-radius: 0.75rem;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .mobile-keyboard-button {
+    display: inline-flex;
   }
 }
 

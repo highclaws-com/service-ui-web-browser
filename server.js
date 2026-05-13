@@ -173,6 +173,57 @@ app.post('/api/reload/:id?', async (req, res) => {
   }
 });
 
+app.post('/api/type/:id?', async (req, res) => {
+  let client;
+  try {
+    const text = typeof req.body?.text === 'string' ? req.body.text : '';
+    if (!text) {
+      return res.json({ status: 'ok' });
+    }
+
+    client = await getClient(req.params.id);
+    await client.Input.insertText({ text });
+    res.json({ status: 'ok' });
+  } catch (err) {
+    console.error('API Error (type):', err);
+    res.status(500).json({ error: err.message });
+  } finally {
+    if (client) await client.close();
+  }
+});
+
+app.post('/api/key/:id?', async (req, res) => {
+  let client;
+  try {
+    const key = req.body?.key;
+    const keys = {
+      Backspace: { key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 },
+      Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 },
+      Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 },
+      ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 },
+      ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 },
+      ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 },
+      ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 },
+      Escape: { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }
+    };
+    const event = keys[key];
+
+    if (!event) {
+      return res.status(400).json({ error: 'Unsupported key' });
+    }
+
+    client = await getClient(req.params.id);
+    await client.Input.dispatchKeyEvent({ type: 'keyDown', ...event });
+    await client.Input.dispatchKeyEvent({ type: 'keyUp', ...event });
+    res.json({ status: 'ok' });
+  } catch (err) {
+    console.error('API Error (key):', err);
+    res.status(500).json({ error: err.message });
+  } finally {
+    if (client) await client.close();
+  }
+});
+
 app.post('/api/color-scheme', async (req, res) => {
   const scheme = req.body?.scheme === 'dark' ? 'dark' : 'light';
   const reloadTargetId = req.body?.reloadTargetId;

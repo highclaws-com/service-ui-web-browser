@@ -22,5 +22,7 @@
   "url_copied": "URL 已复制",
   "url_copy_failed": "无法复制 URL",
   "streaming": "正在串流",
-  "off": "关闭"
+  "off": "关闭",
+  "show_keyboard": "显示键盘",
+  "mobile_keyboard_input": "移动端键盘输入"
 }

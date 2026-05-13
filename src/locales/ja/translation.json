@@ -22,5 +22,7 @@
   "url_copied": "URLをコピーしました",
   "url_copy_failed": "URLをコピーできませんでした",
   "streaming": "配信中",
-  "off": "オフ"
+  "off": "オフ",
+  "show_keyboard": "キーボードを表示",
+  "mobile_keyboard_input": "モバイルキーボード入力"
 }
