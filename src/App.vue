@@ -102,7 +102,7 @@
               class="mobile-keyboard-button"
               :aria-label="t('show_keyboard')"
               v-tooltip.bottom="t('show_keyboard')"
-              @click="showMobileKeyboard"
+              @pointerdown.prevent="showMobileKeyboard"
             />
             <Button
               :icon="fullscreenMode ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
@@ -120,15 +120,18 @@
           <textarea
             ref="mobileKeyboardInput"
             class="mobile-keyboard-input"
+            :class="{ active: mobileKeyboardActive }"
             :aria-label="t('mobile_keyboard_input')"
             autocomplete="off"
             autocapitalize="off"
             autocorrect="off"
             spellcheck="false"
             inputmode="text"
+            enterkeyhint="enter"
             @beforeinput="onMobileKeyboardBeforeInput"
             @input="onMobileKeyboardInput"
             @keydown="onMobileKeyboardKeydown"
+            @blur="mobileKeyboardActive = false"
             @compositionstart="isComposingKeyboardInput = true"
             @compositionend="onMobileKeyboardCompositionEnd"
           />
@@ -188,6 +191,7 @@ const streaming = ref(false)
 const isDark = ref(false)
 const fullscreenMode = ref(false)
 const mobileKeyboardInput = ref()
+const mobileKeyboardActive = ref(false)
 const isComposingKeyboardInput = ref(false)
 const config = ref({ streamUrl: '../web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1' })
 let refreshTimer
@@ -371,6 +375,7 @@ const clearMobileKeyboardInput = () => {
 
 const showMobileKeyboard = () => {
   clearMobileKeyboardInput()
+  mobileKeyboardActive.value = true
   mobileKeyboardInput.value?.focus({ preventScroll: true })
 }
 
@@ -721,10 +726,25 @@ onUnmounted(() => {
 
 .mobile-keyboard-input {
   position: fixed;
-  left: -1000px;
-  bottom: 0;
-  width: 1px;
-  height: 1px;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+  z-index: 5000;
+  width: min(28rem, calc(100vw - 2rem));
+  height: 2.5rem;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  resize: none;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  line-height: 2.5rem;
+}
+
+.mobile-keyboard-input.active {
   opacity: 0;
   pointer-events: none;
 }
