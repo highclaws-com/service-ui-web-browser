@@ -120,7 +120,6 @@
           <textarea
             ref="mobileKeyboardInput"
             class="mobile-keyboard-input"
-            :class="{ active: mobileKeyboardActive }"
             :aria-label="t('mobile_keyboard_input')"
             autocomplete="off"
             autocapitalize="off"
@@ -131,7 +130,6 @@
             @beforeinput="onMobileKeyboardBeforeInput"
             @input="onMobileKeyboardInput"
             @keydown="onMobileKeyboardKeydown"
-            @blur="mobileKeyboardActive = false"
             @compositionstart="isComposingKeyboardInput = true"
             @compositionend="onMobileKeyboardCompositionEnd"
           />
@@ -191,7 +189,6 @@ const streaming = ref(false)
 const isDark = ref(false)
 const fullscreenMode = ref(false)
 const mobileKeyboardInput = ref()
-const mobileKeyboardActive = ref(false)
 const isComposingKeyboardInput = ref(false)
 const config = ref({ streamUrl: '../web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1' })
 let refreshTimer
@@ -375,7 +372,6 @@ const clearMobileKeyboardInput = () => {
 
 const showMobileKeyboard = () => {
   clearMobileKeyboardInput()
-  mobileKeyboardActive.value = true
   mobileKeyboardInput.value?.focus({ preventScroll: true })
 }
 
@@ -742,11 +738,6 @@ onUnmounted(() => {
   caret-color: transparent;
   font-size: 16px;
   line-height: 2.5rem;
-}
-
-.mobile-keyboard-input.active {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .theater-view {
