@@ -14,6 +14,7 @@ const BROWSER_PORT = parseInt(process.env.BROWSER_PORT || '9223', 10);
 const STREAM_URL = process.env.BROWSER_STREAM_URL || '../web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1';
 const STREAM_HEALTH_URL = process.env.BROWSER_STREAM_HEALTH_URL || `http://${BROWSER_HOST}:8080/web-browser-webrtc/health`;
 let browserColorScheme = 'light';
+let browserLanguage = 'en';
 
 app.use(express.json());
 
@@ -52,6 +53,38 @@ const setTargetColorScheme = async (id, scheme = browserColorScheme, reload = fa
     return { id, status: 'ok' };
   } catch (err) {
     console.error('API Error (color-scheme):', err);
+    return { id, status: 'error', error: err.message };
+  } finally {
+    if (client) await client.close();
+  }
+};
+
+const languageSettings = (language = browserLanguage) => {
+  const settings = {
+    zh: { locale: 'zh-CN', acceptLanguage: 'zh-CN,zh;q=0.9,en;q=0.8' },
+    fr: { locale: 'fr-FR', acceptLanguage: 'fr-FR,fr;q=0.9,en;q=0.8' },
+    ja: { locale: 'ja-JP', acceptLanguage: 'ja-JP,ja;q=0.9,en;q=0.8' },
+    en: { locale: 'en-US', acceptLanguage: 'en-US,en;q=0.9' }
+  };
+  return settings[language] || settings.en;
+};
+
+const setTargetLanguage = async (id, language = browserLanguage, reload = false) => {
+  const { locale, acceptLanguage } = languageSettings(language);
+  let client;
+  try {
+    client = await getClient(id);
+    await client.Network.enable();
+    await client.Network.setExtraHTTPHeaders({
+      headers: { 'Accept-Language': acceptLanguage }
+    });
+    await client.Emulation.setLocaleOverride({ locale });
+    if (reload) {
+      await client.Page.reload({ ignoreCache: false });
+    }
+    return { id, status: 'ok' };
+  } catch (err) {
+    console.error('API Error (language):', err);
     return { id, status: 'error', error: err.message };
   } finally {
     if (client) await client.close();
@@ -107,11 +140,17 @@ app.post('/api/new-tab', async (req, res) => {
     let client;
     try {
       client = await getClient(target.id);
+      const { locale, acceptLanguage } = languageSettings();
       await client.Emulation.setEmulatedMedia({
         features: [
           { name: 'prefers-color-scheme', value: browserColorScheme }
         ]
       });
+      await client.Network.enable();
+      await client.Network.setExtraHTTPHeaders({
+        headers: { 'Accept-Language': acceptLanguage }
+      });
+      await client.Emulation.setLocaleOverride({ locale });
       await client.Page.navigate({ url });
     } finally {
       if (client) await client.close();
@@ -236,6 +275,20 @@ app.post('/api/color-scheme', async (req, res) => {
   }
 
   res.json({ status: 'ok', scheme, results });
+});
+
+app.post('/api/language', async (req, res) => {
+  const language = req.body.language;
+  const reloadTargetId = req.body?.reloadTargetId;
+  browserLanguage = language;
+  const targetIds = (await listTabs()).map((tab) => tab.id);
+  const results = [];
+
+  for (const id of targetIds) {
+    results.push(await setTargetLanguage(id, language, id === reloadTargetId));
+  }
+
+  res.json({ status: 'ok', language, ...languageSettings(language), results });
 });
 
 app.use(express.static(join(__dirname, 'dist')));

@@ -200,10 +200,10 @@ const activeTab = computed(() => tabs.value.find((tab) => tab.id === activeTarge
 
 const langMenu = ref()
 const langItems = [
-  { label: 'English', command: () => i18next.changeLanguage('en') },
-  { label: '中文', command: () => i18next.changeLanguage('zh') },
-  { label: 'Français', command: () => i18next.changeLanguage('fr') },
-  { label: '日本語', command: () => i18next.changeLanguage('ja') }
+  { label: 'English', command: () => changeLanguage('en') },
+  { label: '中文', command: () => changeLanguage('zh') },
+  { label: 'Français', command: () => changeLanguage('fr') },
+  { label: '日本語', command: () => changeLanguage('ja') }
 ]
 
 const onLangClick = (event) => {
@@ -219,6 +219,23 @@ const syncBrowserColorScheme = async (reloadActive = false) => {
       reloadTargetId: reloadActive ? activeTargetId.value || activeTab.value?.id : undefined
     })
   }).catch(() => null)
+}
+
+const syncBrowserLanguage = async (reloadActive = false) => {
+  await api('/api/language', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      language: i18next.language?.split('-')[0] || 'en',
+      reloadTargetId: reloadActive ? activeTargetId.value || activeTab.value?.id : undefined
+    })
+  }).catch(() => null)
+}
+
+const changeLanguage = async (language) => {
+  await i18next.changeLanguage(language)
+  await syncBrowserLanguage(true)
+  await loadTabs()
 }
 
 const applyTheme = (dark) => {
@@ -444,6 +461,7 @@ onMounted(async () => {
   }
 
   await syncBrowserColorScheme(true)
+  await syncBrowserLanguage(true)
 
   startStream()
   await loadStreamStatus()
