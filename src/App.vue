@@ -200,10 +200,10 @@ const activeTab = computed(() => tabs.value.find((tab) => tab.id === activeTarge
 
 const langMenu = ref()
 const langItems = [
-  { label: 'English', command: () => changeLanguage('en') },
-  { label: '中文', command: () => changeLanguage('zh') },
-  { label: 'Français', command: () => changeLanguage('fr') },
-  { label: '日本語', command: () => changeLanguage('ja') }
+  { label: 'English', command: () => changeLanguage('en-US') },
+  { label: '简体中文', command: () => changeLanguage('zh-CN') },
+  { label: 'Français', command: () => changeLanguage('fr-FR') },
+  { label: '日本語', command: () => changeLanguage('ja-JP') }
 ]
 
 const onLangClick = (event) => {
@@ -226,7 +226,7 @@ const syncBrowserLanguage = async (reloadActive = false) => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      language: i18next.language?.split('-')[0] || 'en',
+      language: i18next.language || 'en-US',
       reloadTargetId: reloadActive ? activeTargetId.value || activeTab.value?.id : undefined
     })
   }).catch(() => null)

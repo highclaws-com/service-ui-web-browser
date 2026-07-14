@@ -14,7 +14,7 @@ const BROWSER_PORT = parseInt(process.env.BROWSER_PORT || '9223', 10);
 const STREAM_URL = process.env.BROWSER_STREAM_URL || '../web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1';
 const STREAM_HEALTH_URL = process.env.BROWSER_STREAM_HEALTH_URL || `http://${BROWSER_HOST}:8080/web-browser-webrtc/health`;
 let browserColorScheme = 'light';
-let browserLanguage = 'en';
+let browserLanguage = 'en-US';
 
 app.use(express.json());
 
@@ -61,12 +61,12 @@ const setTargetColorScheme = async (id, scheme = browserColorScheme, reload = fa
 
 const languageSettings = (language = browserLanguage) => {
   const settings = {
-    zh: { locale: 'zh-CN', acceptLanguage: 'zh-CN,zh;q=0.9,en;q=0.8' },
-    fr: { locale: 'fr-FR', acceptLanguage: 'fr-FR,fr;q=0.9,en;q=0.8' },
-    ja: { locale: 'ja-JP', acceptLanguage: 'ja-JP,ja;q=0.9,en;q=0.8' },
-    en: { locale: 'en-US', acceptLanguage: 'en-US,en;q=0.9' }
+    'zh-CN': { locale: 'zh-CN', acceptLanguage: 'zh-CN,zh;q=0.9,en;q=0.8' },
+    'fr-FR': { locale: 'fr-FR', acceptLanguage: 'fr-FR,fr;q=0.9,en;q=0.8' },
+    'ja-JP': { locale: 'ja-JP', acceptLanguage: 'ja-JP,ja;q=0.9,en;q=0.8' },
+    'en-US': { locale: 'en-US', acceptLanguage: 'en-US,en;q=0.9' }
   };
-  return settings[language] || settings.en;
+  return settings[language] || settings['en-US'];
 };
 
 const setTargetLanguage = async (id, language = browserLanguage, reload = false) => {
