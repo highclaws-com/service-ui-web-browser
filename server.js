@@ -61,9 +61,14 @@ const setTargetColorScheme = async (id, scheme = browserColorScheme, reload = fa
 
 const languageSettings = (language = browserLanguage) => {
   const settings = {
-    'zh-CN': { locale: 'zh-CN', acceptLanguage: 'zh-CN,zh;q=0.9,en;q=0.8' },
+    'de-DE': { locale: 'de-DE', acceptLanguage: 'de-DE,de;q=0.9,en;q=0.8' },
     'fr-FR': { locale: 'fr-FR', acceptLanguage: 'fr-FR,fr;q=0.9,en;q=0.8' },
+    'zh-CN': { locale: 'zh-CN', acceptLanguage: 'zh-CN,zh;q=0.9,en;q=0.8' },
+    'zh-TW': { locale: 'zh-TW', acceptLanguage: 'zh-TW,zh;q=0.9,en;q=0.8' },
     'ja-JP': { locale: 'ja-JP', acceptLanguage: 'ja-JP,ja;q=0.9,en;q=0.8' },
+    'ko-KR': { locale: 'ko-KR', acceptLanguage: 'ko-KR,ko;q=0.9,en;q=0.8' },
+    'es-ES': { locale: 'es-ES', acceptLanguage: 'es-ES,es;q=0.9,en;q=0.8' },
+    'pt-BR': { locale: 'pt-BR', acceptLanguage: 'pt-BR,pt;q=0.9,en;q=0.8' },
     'en-US': { locale: 'en-US', acceptLanguage: 'en-US,en;q=0.9' }
   };
   return settings[language] || settings['en-US'];

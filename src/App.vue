@@ -201,9 +201,14 @@ const activeTab = computed(() => tabs.value.find((tab) => tab.id === activeTarge
 const langMenu = ref()
 const langItems = [
   { label: 'English', command: () => changeLanguage('en-US') },
-  { label: '简体中文', command: () => changeLanguage('zh-CN') },
+  { label: 'Deutsch', command: () => changeLanguage('de-DE') },
   { label: 'Français', command: () => changeLanguage('fr-FR') },
-  { label: '日本語', command: () => changeLanguage('ja-JP') }
+  { label: '简体中文', command: () => changeLanguage('zh-CN') },
+  { label: '繁體中文', command: () => changeLanguage('zh-TW') },
+  { label: '日本語', command: () => changeLanguage('ja-JP') },
+  { label: '한국어', command: () => changeLanguage('ko-KR') },
+  { label: 'Español', command: () => changeLanguage('es-ES') },
+  { label: 'Português', command: () => changeLanguage('pt-BR') }
 ]
 
 const onLangClick = (event) => {
