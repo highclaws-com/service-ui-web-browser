@@ -13,8 +13,6 @@ const BROWSER_HOST = process.env.BROWSER_HOST || 'web_browser';
 const BROWSER_PORT = parseInt(process.env.BROWSER_PORT || '9223', 10);
 const STREAM_URL = process.env.BROWSER_STREAM_URL || '../web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1';
 const STREAM_HEALTH_URL = process.env.BROWSER_STREAM_HEALTH_URL || `http://${BROWSER_HOST}:8080/web-browser-webrtc/health`;
-let browserColorScheme = 'light';
-let browserLanguage = 'en-US';
 
 app.use(express.json());
 
@@ -38,7 +36,7 @@ const listTabs = async () => {
     }));
 };
 
-const setTargetColorScheme = async (id, scheme = browserColorScheme, reload = false) => {
+const setTargetColorScheme = async (id, scheme, reload = false) => {
   let client;
   try {
     client = await getClient(id);
@@ -61,7 +59,7 @@ const setTargetColorScheme = async (id, scheme = browserColorScheme, reload = fa
   }
 };
 
-const languageSettings = (language = browserLanguage) => {
+const languageSettings = (language) => {
   const settings = {
     'de-DE': { locale: 'de-DE', acceptLanguage: 'de-DE,de,en' },
     'fr-FR': { locale: 'fr-FR', acceptLanguage: 'fr-FR,fr,en' },
@@ -76,7 +74,7 @@ const languageSettings = (language = browserLanguage) => {
   return settings[language] || settings['en-US'];
 };
 
-const setTargetLanguage = async (id, language = browserLanguage, reload = false) => {
+const setTargetLanguage = async (id, language, reload = false) => {
   const { locale, acceptLanguage } = languageSettings(language);
   let client;
   try {
@@ -145,14 +143,14 @@ app.post('/api/close-tab/:id', async (req, res) => {
 app.post('/api/new-tab', async (req, res) => {
   try {
     const url = req.body?.url || 'https://www.google.com';
+    const browserColorScheme = req.body?.colorScheme;
+    const browserLanguage = req.body?.language;
     const target = await CDP.New({ host: BROWSER_HOST, port: BROWSER_PORT, url: 'about:blank' });
     let client;
     try {
       client = await getClient(target.id);
-      const { locale, acceptLanguage } = languageSettings();
-      // Apply the saved theme explicitly before the first navigation. Language
-      // is applied below via request headers because setUserAgentOverride cannot
-      // include prefers-color-scheme and would reset this dark/light override.
+      const { locale, acceptLanguage } = languageSettings(browserLanguage);
+      // Apply the preferences sent by the UI before the first navigation.
       await client.Emulation.setEmulatedMedia({
         features: [
           { name: 'prefers-color-scheme', value: browserColorScheme }
@@ -278,7 +276,6 @@ app.post('/api/key/:id?', async (req, res) => {
 app.post('/api/color-scheme', async (req, res) => {
   const scheme = req.body?.scheme === 'dark' ? 'dark' : 'light';
   const reloadTargetId = req.body?.reloadTargetId;
-  browserColorScheme = scheme;
   const targetIds = (await listTabs()).map((tab) => tab.id);
   const results = [];
 
@@ -292,7 +289,6 @@ app.post('/api/color-scheme', async (req, res) => {
 app.post('/api/language', async (req, res) => {
   const language = req.body.language;
   const reloadTargetId = req.body?.reloadTargetId;
-  browserLanguage = language;
   const targetIds = (await listTabs()).map((tab) => tab.id);
   const results = [];
 
