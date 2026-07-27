@@ -337,13 +337,16 @@ const closeTab = async (id) => {
 }
 
 const newTab = async () => {
-  // hl selects the user's Google UI language, while gl=us keeps the sandbox's
-  // location from being shown on the Google homepage.
   const hl = i18next.language || 'en-US'
+  // gl=us keeps the sandbox's location from being shown on the Google homepage.
+  // Google needs an explicit hl only when the selected language is English.
+  const google_url = hl === 'en-US'
+    ? `https://www.google.com/?hl=${hl}&gl=us`
+    : 'https://www.google.com/?gl=us'
   const result = await api('/api/new-tab', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url: `https://www.google.com/?hl=${hl}&gl=us` })
+    body: JSON.stringify({ url: google_url })
   })
   if (result.id) {
     await switchTab(result.id)

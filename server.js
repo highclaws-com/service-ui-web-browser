@@ -42,6 +42,8 @@ const setTargetColorScheme = async (id, scheme = browserColorScheme, reload = fa
   let client;
   try {
     client = await getClient(id);
+    // Pass the user's dark/light preference to the webpage's
+    // prefers-color-scheme media query.
     await client.Emulation.setEmulatedMedia({
       features: [
         { name: 'prefers-color-scheme', value: scheme }
@@ -74,25 +76,18 @@ const languageSettings = (language = browserLanguage) => {
   return settings[language] || settings['en-US'];
 };
 
-const applyTargetLanguage = async (client, language = browserLanguage) => {
-  const { locale, acceptLanguage } = languageSettings(language);
-
-  // Accept-Language as an extra header does not change Chromium's browser
-  // language preference. This override updates navigator.language(s) and lets
-  // Chromium generate the matching Accept-Language request header. An empty
-  // userAgent preserves Chromium's existing user agent.
-  await client.Emulation.setUserAgentOverride({
-    userAgent: '',
-    acceptLanguage
-  });
-  await client.Emulation.setLocaleOverride({ locale });
-};
-
 const setTargetLanguage = async (id, language = browserLanguage, reload = false) => {
+  const { locale, acceptLanguage } = languageSettings(language);
   let client;
   try {
     client = await getClient(id);
-    await applyTargetLanguage(client, language);
+    // Keep language emulation header-based and separate from color-scheme
+    // emulation. Using setUserAgentOverride here would reset dark tabs to light.
+    await client.Network.enable();
+    await client.Network.setExtraHTTPHeaders({
+      headers: { 'Accept-Language': acceptLanguage }
+    });
+    await client.Emulation.setLocaleOverride({ locale });
     if (reload) {
       await client.Page.reload({ ignoreCache: false });
     }
@@ -154,12 +149,20 @@ app.post('/api/new-tab', async (req, res) => {
     let client;
     try {
       client = await getClient(target.id);
+      const { locale, acceptLanguage } = languageSettings();
+      // Apply the saved theme explicitly before the first navigation. Language
+      // is applied below via request headers because setUserAgentOverride cannot
+      // include prefers-color-scheme and would reset this dark/light override.
       await client.Emulation.setEmulatedMedia({
         features: [
           { name: 'prefers-color-scheme', value: browserColorScheme }
         ]
       });
-      await applyTargetLanguage(client);
+      await client.Network.enable();
+      await client.Network.setExtraHTTPHeaders({
+        headers: { 'Accept-Language': acceptLanguage }
+      });
+      await client.Emulation.setLocaleOverride({ locale });
       await client.Page.navigate({ url });
     } finally {
       if (client) await client.close();
