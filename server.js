@@ -61,29 +61,38 @@ const setTargetColorScheme = async (id, scheme = browserColorScheme, reload = fa
 
 const languageSettings = (language = browserLanguage) => {
   const settings = {
-    'de-DE': { locale: 'de-DE', acceptLanguage: 'de-DE,de;q=0.9,en;q=0.8' },
-    'fr-FR': { locale: 'fr-FR', acceptLanguage: 'fr-FR,fr;q=0.9,en;q=0.8' },
-    'zh-CN': { locale: 'zh-CN', acceptLanguage: 'zh-CN,zh;q=0.9,en;q=0.8' },
-    'zh-TW': { locale: 'zh-TW', acceptLanguage: 'zh-TW,zh;q=0.9,en;q=0.8' },
-    'ja-JP': { locale: 'ja-JP', acceptLanguage: 'ja-JP,ja;q=0.9,en;q=0.8' },
-    'ko-KR': { locale: 'ko-KR', acceptLanguage: 'ko-KR,ko;q=0.9,en;q=0.8' },
-    'es-ES': { locale: 'es-ES', acceptLanguage: 'es-ES,es;q=0.9,en;q=0.8' },
-    'pt-BR': { locale: 'pt-BR', acceptLanguage: 'pt-BR,pt;q=0.9,en;q=0.8' },
-    'en-US': { locale: 'en-US', acceptLanguage: 'en-US,en;q=0.9' }
+    'de-DE': { locale: 'de-DE', acceptLanguage: 'de-DE,de,en' },
+    'fr-FR': { locale: 'fr-FR', acceptLanguage: 'fr-FR,fr,en' },
+    'zh-CN': { locale: 'zh-CN', acceptLanguage: 'zh-CN,zh,en' },
+    'zh-TW': { locale: 'zh-TW', acceptLanguage: 'zh-TW,zh,en' },
+    'ja-JP': { locale: 'ja-JP', acceptLanguage: 'ja-JP,ja,en' },
+    'ko-KR': { locale: 'ko-KR', acceptLanguage: 'ko-KR,ko,en' },
+    'es-ES': { locale: 'es-ES', acceptLanguage: 'es-ES,es,en' },
+    'pt-BR': { locale: 'pt-BR', acceptLanguage: 'pt-BR,pt,en' },
+    'en-US': { locale: 'en-US', acceptLanguage: 'en-US,en' }
   };
   return settings[language] || settings['en-US'];
 };
 
-const setTargetLanguage = async (id, language = browserLanguage, reload = false) => {
+const applyTargetLanguage = async (client, language = browserLanguage) => {
   const { locale, acceptLanguage } = languageSettings(language);
+
+  // Accept-Language as an extra header does not change Chromium's browser
+  // language preference. This override updates navigator.language(s) and lets
+  // Chromium generate the matching Accept-Language request header. An empty
+  // userAgent preserves Chromium's existing user agent.
+  await client.Emulation.setUserAgentOverride({
+    userAgent: '',
+    acceptLanguage
+  });
+  await client.Emulation.setLocaleOverride({ locale });
+};
+
+const setTargetLanguage = async (id, language = browserLanguage, reload = false) => {
   let client;
   try {
     client = await getClient(id);
-    await client.Network.enable();
-    await client.Network.setExtraHTTPHeaders({
-      headers: { 'Accept-Language': acceptLanguage }
-    });
-    await client.Emulation.setLocaleOverride({ locale });
+    await applyTargetLanguage(client, language);
     if (reload) {
       await client.Page.reload({ ignoreCache: false });
     }
@@ -145,17 +154,12 @@ app.post('/api/new-tab', async (req, res) => {
     let client;
     try {
       client = await getClient(target.id);
-      const { locale, acceptLanguage } = languageSettings();
       await client.Emulation.setEmulatedMedia({
         features: [
           { name: 'prefers-color-scheme', value: browserColorScheme }
         ]
       });
-      await client.Network.enable();
-      await client.Network.setExtraHTTPHeaders({
-        headers: { 'Accept-Language': acceptLanguage }
-      });
-      await client.Emulation.setLocaleOverride({ locale });
+      await applyTargetLanguage(client);
       await client.Page.navigate({ url });
     } finally {
       if (client) await client.close();
