@@ -6,7 +6,6 @@
   "dark_mode": "Modo escuro",
   "light_mode": "Modo claro",
   "new_tab": "Nova aba",
-  "refresh_tabs": "Atualizar abas",
   "close_drawer": "Fechar painel lateral",
   "open_tabs": "Abrir abas",
   "switch_tab": "Alternar aba",
@@ -22,6 +21,8 @@
   "url_copy_failed": "Não foi possível copiar a URL",
   "streaming": "Transmitindo",
   "off": "Desligado",
+  "paste": "Colar",
+  "paste_failed": "Não foi possível ler a área de transferência",
   "show_keyboard": "Mostrar teclado",
   "mobile_keyboard_input": "Entrada de teclado móvel"
 }

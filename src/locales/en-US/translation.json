@@ -6,7 +6,6 @@
   "dark_mode": "Dark mode",
   "light_mode": "Light mode",
   "new_tab": "New tab",
-  "refresh_tabs": "Refresh tabs",
   "close_drawer": "Close drawer",
   "open_tabs": "Open tabs",
   "switch_tab": "Switch tab",
@@ -22,6 +21,8 @@
   "url_copy_failed": "Could not copy URL",
   "streaming": "Streaming",
   "off": "Off",
+  "paste": "Paste",
+  "paste_failed": "Could not read clipboard",
   "show_keyboard": "Show keyboard",
   "mobile_keyboard_input": "Mobile keyboard input"
 }

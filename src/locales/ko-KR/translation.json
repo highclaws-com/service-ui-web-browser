@@ -6,7 +6,6 @@
   "dark_mode": "다크 모드",
   "light_mode": "라이트 모드",
   "new_tab": "새 탭",
-  "refresh_tabs": "탭 새로 고침",
   "close_drawer": "서랍 닫기",
   "open_tabs": "탭 열기",
   "switch_tab": "탭 전환",
@@ -22,6 +21,8 @@
   "url_copy_failed": "URL을 복사할 수 없습니다",
   "streaming": "스트리밍 중",
   "off": "끔",
+  "paste": "붙여넣기",
+  "paste_failed": "클립보드를 읽을 수 없습니다",
   "show_keyboard": "키보드 표시",
   "mobile_keyboard_input": "모바일 키보드 입력"
 }

@@ -6,7 +6,6 @@
   "dark_mode": "Modo oscuro",
   "light_mode": "Modo claro",
   "new_tab": "Nueva pestaña",
-  "refresh_tabs": "Actualizar pestañas",
   "close_drawer": "Cerrar panel lateral",
   "open_tabs": "Abrir pestañas",
   "switch_tab": "Cambiar de pestaña",
@@ -22,6 +21,8 @@
   "url_copy_failed": "No se pudo copiar la URL",
   "streaming": "Transmitiendo",
   "off": "Desactivado",
+  "paste": "Pegar",
+  "paste_failed": "No se pudo leer el portapapeles",
   "show_keyboard": "Mostrar teclado",
   "mobile_keyboard_input": "Entrada de teclado móvil"
 }

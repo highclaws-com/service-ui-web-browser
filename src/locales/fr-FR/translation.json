@@ -6,7 +6,6 @@
   "dark_mode": "Mode sombre",
   "light_mode": "Mode clair",
   "new_tab": "Nouvel onglet",
-  "refresh_tabs": "Actualiser les onglets",
   "close_drawer": "Fermer le tiroir",
   "open_tabs": "Ouvrir les onglets",
   "switch_tab": "Changer d'onglet",
@@ -22,6 +21,8 @@
   "url_copy_failed": "Impossible de copier l'URL",
   "streaming": "Diffusion",
   "off": "Arret",
+  "paste": "Coller",
+  "paste_failed": "Impossible de lire le presse-papiers",
   "show_keyboard": "Afficher le clavier",
   "mobile_keyboard_input": "Saisie clavier mobile"
 }

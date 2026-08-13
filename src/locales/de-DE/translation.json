@@ -6,7 +6,6 @@
   "dark_mode": "Dunkler Modus",
   "light_mode": "Heller Modus",
   "new_tab": "Neuer Tab",
-  "refresh_tabs": "Tabs aktualisieren",
   "close_drawer": "Seitenleiste schließen",
   "open_tabs": "Tabs öffnen",
   "switch_tab": "Tab wechseln",
@@ -22,6 +21,8 @@
   "url_copy_failed": "URL konnte nicht kopiert werden",
   "streaming": "Streaming",
   "off": "Aus",
+  "paste": "Einfügen",
+  "paste_failed": "Zwischenablage konnte nicht gelesen werden",
   "show_keyboard": "Tastatur anzeigen",
   "mobile_keyboard_input": "Eingabe über mobile Tastatur"
 }

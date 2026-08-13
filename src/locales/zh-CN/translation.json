@@ -6,7 +6,6 @@
   "dark_mode": "深色模式",
   "light_mode": "浅色模式",
   "new_tab": "新建标签",
-  "refresh_tabs": "刷新标签",
   "close_drawer": "关闭抽屉",
   "open_tabs": "打开标签",
   "switch_tab": "切换标签",
@@ -22,6 +21,8 @@
   "url_copy_failed": "无法复制 URL",
   "streaming": "正在串流",
   "off": "关闭",
+  "paste": "粘贴",
+  "paste_failed": "无法读取剪贴板",
   "show_keyboard": "显示键盘",
   "mobile_keyboard_input": "移动端键盘输入"
 }

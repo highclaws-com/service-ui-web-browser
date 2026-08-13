@@ -8,7 +8,6 @@
             <span class="drawer-title"><i class="pi pi-clone" />{{ t('tabs') }}</span>
             <div class="drawer-header-actions">
               <Button icon="pi pi-plus" rounded size="small" :aria-label="t('new_tab')" v-tooltip.bottom="t('new_tab')" @click="newTab" />
-              <Button icon="pi pi-refresh" text rounded size="small" :aria-label="t('refresh_tabs')" v-tooltip.bottom="t('refresh_tabs')" @click="loadTabs" />
               <Button icon="pi pi-times" text rounded size="small" :aria-label="t('close_drawer')" v-tooltip.bottom="t('close_drawer')" @click="closeCallback" />
             </div>
           </div>
@@ -103,6 +102,14 @@
               :aria-label="t('show_keyboard')"
               v-tooltip.bottom="t('show_keyboard')"
               @pointerdown.prevent="showMobileKeyboard"
+            />
+            <Button
+              icon="pi pi-clipboard"
+              text
+              size="small"
+              :aria-label="t('paste')"
+              v-tooltip.bottom="t('paste')"
+              @click="pasteClipboard"
             />
             <Button
               :icon="fullscreenMode ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
@@ -384,19 +391,21 @@ const reloadTab = async () => {
 
 const sendBrowserText = async (text) => {
   if (!text) return
-  await api('/api/type', {
+  return api('/api/type', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text })
-  }).catch(() => null)
+  })
 }
 
-const onStreamMessage = (event) => {
-  if (event.origin !== new URL(streamSrc.value).origin) return
-  if (event.data?.type !== 'remote-browser:paste') return
-  if (typeof event.data.text !== 'string' || !event.data.text) return
-
-  sendBrowserText(event.data.text)
+const pasteClipboard = async () => {
+  try {
+    const text = await navigator.clipboard.readText()
+    if (!text) return
+    await sendBrowserText(text)
+  } catch {
+    toast.add({ severity: 'error', summary: t('paste_failed'), life: 2500 })
+  }
 }
 
 const sendBrowserKey = async (key) => {
@@ -472,7 +481,6 @@ const startStream = () => {
 }
 
 onMounted(async () => {
-  window.addEventListener('message', onStreamMessage)
   const queryTheme = new URLSearchParams(window.location.search).get('theme')
   if (queryTheme === 'dark' || queryTheme === 'light') {
     localStorage.setItem('theme', queryTheme)
@@ -501,7 +509,6 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
-  window.removeEventListener('message', onStreamMessage)
   window.clearInterval(refreshTimer)
   window.clearInterval(streamStatusTimer)
 })
@@ -577,7 +584,6 @@ onUnmounted(() => {
   text-align: left;
 }
 
-.tab-item:hover,
 .tab-item.active {
   border-color: rgba(34, 211, 238, 0.35);
   background: rgba(8, 145, 178, 0.16);
