@@ -310,8 +310,11 @@ const loadTabs = async () => {
   } catch (err) {
     tabs.value = []
   }
-  if (!activeTargetId.value && tabs.value.length > 0) {
-    activeTargetId.value = tabs.value[0].id
+  const visibleTab = tabs.value.find((tab) => tab.visible)
+  if (visibleTab) {
+    activeTargetId.value = visibleTab.id
+  } else if (!tabs.value.some((tab) => tab.id === activeTargetId.value)) {
+    activeTargetId.value = tabs.value[0]?.id || ''
   }
 }
 
@@ -381,11 +384,19 @@ const reloadTab = async () => {
 
 const sendBrowserText = async (text) => {
   if (!text) return
-  await api(targetPath('/api/type'), {
+  await api('/api/type', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text })
   }).catch(() => null)
+}
+
+const onStreamMessage = (event) => {
+  if (event.origin !== new URL(streamSrc.value).origin) return
+  if (event.data?.type !== 'remote-browser:paste') return
+  if (typeof event.data.text !== 'string' || !event.data.text) return
+
+  sendBrowserText(event.data.text)
 }
 
 const sendBrowserKey = async (key) => {
@@ -461,6 +472,7 @@ const startStream = () => {
 }
 
 onMounted(async () => {
+  window.addEventListener('message', onStreamMessage)
   const queryTheme = new URLSearchParams(window.location.search).get('theme')
   if (queryTheme === 'dark' || queryTheme === 'light') {
     localStorage.setItem('theme', queryTheme)
@@ -489,6 +501,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('message', onStreamMessage)
   window.clearInterval(refreshTimer)
   window.clearInterval(streamStatusTimer)
 })
