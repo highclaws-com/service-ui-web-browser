@@ -200,6 +200,8 @@ const isComposingKeyboardInput = ref(false)
 const config = ref({ streamUrl: '../web-browser-webrtc/?usr=admin&pwd=admin&cast=1&mute_chat=1' })
 let refreshTimer
 let streamStatusTimer
+// Set when the component unmounts so an in-flight tab poll does not schedule another.
+let unmounted = false
 
 const apiBase = (import.meta.env.BASE_URL || '').replace(/\/$/, '')
 
@@ -323,6 +325,15 @@ const loadTabs = async () => {
   } else if (!tabs.value.some((tab) => tab.id === activeTargetId.value)) {
     activeTargetId.value = tabs.value[0]?.id || ''
   }
+}
+
+// Schedules the next tab poll 3 seconds after the current one finishes,
+// so slow /api/tabs responses never overlap.
+const pollTabs = () => {
+  refreshTimer = window.setTimeout(async () => {
+    await loadTabs()
+    if (!unmounted) pollTabs()
+  }, 3000)
 }
 
 const loadStreamStatus = async () => {
@@ -492,24 +503,27 @@ onMounted(async () => {
   applyTheme(isDark.value)
 
   await loadConfig()
+  startStream()
+  loadStreamStatus()
+  streamStatusTimer = window.setInterval(loadStreamStatus, 3000)
+
   await loadTabs()
 
   const targetId = new URLSearchParams(window.location.search).get('targetId')
   if (targetId) {
-    await switchTab(targetId)
+    // A closed tab id in the URL must not stop the rest of startup.
+    await switchTab(targetId).catch(() => null)
   }
 
   await syncBrowserColorScheme(true)
   await syncBrowserLanguage(true)
 
-  startStream()
-  await loadStreamStatus()
-  refreshTimer = window.setInterval(loadTabs, 3000)
-  streamStatusTimer = window.setInterval(loadStreamStatus, 3000)
+  pollTabs()
 })
 
 onUnmounted(() => {
-  window.clearInterval(refreshTimer)
+  unmounted = true
+  window.clearTimeout(refreshTimer)
   window.clearInterval(streamStatusTimer)
 })
 </script>

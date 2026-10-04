@@ -23,12 +23,37 @@ let browserLanguage;
 
 app.use(express.json());
 
-const getClient = async (target) => {
-  if (target) {
-    return await CDP({ host: BROWSER_HOST, port: BROWSER_PORT, target });
+// Rejects when a DevTools step does not finish within 3 seconds, so one
+// unresponsive tab cannot hold an API request open.
+const withTimeout = async (promise, label) => {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`${label} timed out`));
+        }, 3000);
+      })
+    ]);
+  } finally {
+    clearTimeout(timer);
   }
-  return await CDP({ host: BROWSER_HOST, port: BROWSER_PORT });
 };
+
+const getClient = async (target) => {
+  const connecting = CDP({ host: BROWSER_HOST, port: BROWSER_PORT, target });
+  try {
+    return await withTimeout(connecting, 'DevTools connection');
+  } catch (err) {
+    // Close a connection that opens after its request already timed out.
+    connecting.then((client) => client.close(), () => {});
+    throw err;
+  }
+};
+
+const sendCommand = (client, method, params = {}) =>
+  withTimeout(client.send(method, params), `DevTools command ${method}`);
 
 const closeTargetPreferenceSession = async (id) => {
   const session = targetPreferenceSessions.get(id);
@@ -70,13 +95,13 @@ const setTargetColorScheme = async (id, scheme, reload = false) => {
     state = await getTargetPreferenceSession(id);
     // Pass the user's dark/light preference to the webpage's
     // prefers-color-scheme media query.
-    await state.client.Emulation.setEmulatedMedia({
+    await sendCommand(state.client, 'Emulation.setEmulatedMedia', {
       features: [
         { name: 'prefers-color-scheme', value: scheme }
       ]
     });
     if (reload) {
-      await state.client.Page.reload({ ignoreCache: false });
+      await sendCommand(state.client, 'Page.reload', { ignoreCache: false });
     }
     return { id, status: 'ok' };
   } catch (err) {
@@ -108,13 +133,13 @@ const setTargetLanguage = async (id, language, reload = false) => {
     state = await getTargetPreferenceSession(id);
     // Keep language emulation header-based and separate from color-scheme
     // emulation. Using setUserAgentOverride here would reset dark tabs to light.
-    await state.client.Network.enable();
-    await state.client.Network.setExtraHTTPHeaders({
+    await sendCommand(state.client, 'Network.enable');
+    await sendCommand(state.client, 'Network.setExtraHTTPHeaders', {
       headers: { 'Accept-Language': acceptLanguage }
     });
-    await state.client.Emulation.setLocaleOverride({ locale });
+    await sendCommand(state.client, 'Emulation.setLocaleOverride', { locale });
     if (reload) {
-      await state.client.Page.reload({ ignoreCache: false });
+      await sendCommand(state.client, 'Page.reload', { ignoreCache: false });
     }
     return { id, status: 'ok' };
   } catch (err) {
@@ -128,7 +153,7 @@ const isTargetVisible = async (id) => {
   let client;
   try {
     client = await getClient(id);
-    const { result } = await client.Runtime.evaluate({
+    const { result } = await sendCommand(client, 'Runtime.evaluate', {
       expression: "document.visibilityState === 'visible'",
       returnByValue: true
     });
@@ -210,17 +235,17 @@ app.post('/api/new-tab', async (req, res) => {
       state = await getTargetPreferenceSession(target.id);
       const { locale, acceptLanguage } = languageSettings(browserLanguage);
       // Apply the preferences sent by the UI before the first navigation.
-      await state.client.Emulation.setEmulatedMedia({
+      await sendCommand(state.client, 'Emulation.setEmulatedMedia', {
         features: [
           { name: 'prefers-color-scheme', value: browserColorScheme }
         ]
       });
-      await state.client.Network.enable();
-      await state.client.Network.setExtraHTTPHeaders({
+      await sendCommand(state.client, 'Network.enable');
+      await sendCommand(state.client, 'Network.setExtraHTTPHeaders', {
         headers: { 'Accept-Language': acceptLanguage }
       });
-      await state.client.Emulation.setLocaleOverride({ locale });
-      await state.client.Page.navigate({ url });
+      await sendCommand(state.client, 'Emulation.setLocaleOverride', { locale });
+      await sendCommand(state.client, 'Page.navigate', { url });
     } catch (err) {
       if (state) await closeTargetPreferenceSession(target.id);
       throw err;
@@ -236,10 +261,11 @@ app.post('/api/back/:id?', async (req, res) => {
   let client;
   try {
     client = await getClient(req.params.id);
-    const { Page } = client;
-    const { currentIndex, entries } = await Page.getNavigationHistory();
+    const { currentIndex, entries } = await sendCommand(client, 'Page.getNavigationHistory');
     if (currentIndex > 0) {
-      await Page.navigateToHistoryEntry({ entryId: entries[currentIndex - 1].id });
+      await sendCommand(client, 'Page.navigateToHistoryEntry', {
+        entryId: entries[currentIndex - 1].id
+      });
     }
     res.json({ status: 'ok' });
   } catch (err) {
@@ -254,10 +280,11 @@ app.post('/api/forward/:id?', async (req, res) => {
   let client;
   try {
     client = await getClient(req.params.id);
-    const { Page } = client;
-    const { currentIndex, entries } = await Page.getNavigationHistory();
+    const { currentIndex, entries } = await sendCommand(client, 'Page.getNavigationHistory');
     if (currentIndex < entries.length - 1) {
-      await Page.navigateToHistoryEntry({ entryId: entries[currentIndex + 1].id });
+      await sendCommand(client, 'Page.navigateToHistoryEntry', {
+        entryId: entries[currentIndex + 1].id
+      });
     }
     res.json({ status: 'ok' });
   } catch (err) {
@@ -272,7 +299,7 @@ app.post('/api/reload/:id?', async (req, res) => {
   let client;
   try {
     client = await getClient(req.params.id);
-    await client.Page.reload({ ignoreCache: false });
+    await sendCommand(client, 'Page.reload', { ignoreCache: false });
     res.json({ status: 'ok' });
   } catch (err) {
     console.error('API Error (reload):', err);
@@ -297,7 +324,7 @@ app.post('/api/type/:id?', async (req, res) => {
       targetId = tabs.find((tab, index) => visibleStates[index])?.id;
     }
     client = await getClient(targetId);
-    await client.Input.insertText({ text });
+    await sendCommand(client, 'Input.insertText', { text });
     res.json({ status: 'ok' });
   } catch (err) {
     console.error('API Error (type):', err);
@@ -328,8 +355,8 @@ app.post('/api/key/:id?', async (req, res) => {
     }
 
     client = await getClient(req.params.id);
-    await client.Input.dispatchKeyEvent({ type: 'keyDown', ...event });
-    await client.Input.dispatchKeyEvent({ type: 'keyUp', ...event });
+    await sendCommand(client, 'Input.dispatchKeyEvent', { type: 'keyDown', ...event });
+    await sendCommand(client, 'Input.dispatchKeyEvent', { type: 'keyUp', ...event });
     res.json({ status: 'ok' });
   } catch (err) {
     console.error('API Error (key):', err);
