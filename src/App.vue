@@ -718,13 +718,13 @@ onUnmounted(() => {
   height: 0.7rem;
   flex: 0 0 0.7rem;
   border-radius: 50%;
-  background: #ef4444;
+  background: var(--p-red-500);
   box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75);
   animation: pulse 1.6s infinite;
 }
 
 .live-dot.off {
-  background: #64748b;
+  background: var(--p-slate-500);
   box-shadow: none;
   animation: none;
 }
@@ -764,7 +764,7 @@ onUnmounted(() => {
   padding: 0.55rem 0.85rem;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.85);
-  color: #cbd5e1;
+  color: var(--p-slate-300);
 }
 
 .address-text {
