@@ -19,7 +19,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
 COPY --from=builder /app/dist ./dist
-COPY server.js ./
+COPY *.js ./
 
 EXPOSE 8080
 

@@ -2,6 +2,7 @@ import express from 'express';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import CDP from 'chrome-remote-interface';
+import { createFaviconLoader } from './favicon.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -88,6 +89,8 @@ const listTabs = async () => {
       type: t.type || 'page'
     }));
 };
+
+const { getFaviconDataUrl } = createFaviconLoader({ getClient, sendCommand });
 
 const setTargetColorScheme = async (id, scheme, reload = false) => {
   let state;
@@ -196,7 +199,11 @@ app.get('/api/tabs', async (req, res) => {
     }
 
     const visibleStates = await getTabVisibilityStates(tabs);
-    res.json(tabs.map((tab, index) => ({ ...tab, visible: visibleStates[index] })));
+    res.json(tabs.map((tab, index) => ({
+      ...tab,
+      faviconUrl: getFaviconDataUrl(tab.id, tab.faviconUrl),
+      visible: visibleStates[index]
+    })));
   } catch (err) {
     console.error('API Error (tabs):', err);
     res.status(500).json({ error: err.message });

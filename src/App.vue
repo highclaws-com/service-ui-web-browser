@@ -21,7 +21,13 @@
               v-tooltip.right="t('switch_tab')"
               @click="switchTab(tab.id)"
             >
-              <img v-if="tab.faviconUrl" class="favicon" :src="tab.faviconUrl" alt="" />
+              <img
+                v-if="tab.faviconUrl && !faviconFailed[tab.faviconUrl]"
+                class="favicon"
+                :src="tab.faviconUrl"
+                alt=""
+                @error="faviconFailed[tab.faviconUrl] = true"
+              />
               <span v-else class="favicon fallback"><i class="pi pi-globe" /></span>
               <span class="tab-text">
                 <span class="tab-title">{{ tab.title || 'Untitled' }}</span>
@@ -147,7 +153,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
 import Menu from 'primevue/menu'
@@ -190,6 +196,8 @@ const mockData = {
 }
 
 const tabs = ref(isLayoutDebug ? [...mockData.tabs] : [])
+// Icons that failed to display, so the globe icon is shown instead of a broken image.
+const faviconFailed = reactive({})
 const activeTargetId = ref('')
 const streamSrc = ref('')
 const streaming = ref(false)
