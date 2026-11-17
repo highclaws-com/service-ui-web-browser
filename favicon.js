@@ -71,9 +71,7 @@ export const createFaviconLoader = ({ getClient, sendCommand }) => {
     }
   };
 
-  // Returns the icon as a data: URL, or '' while it is still downloading or
-  // when it cannot be used. The download runs in the background so
-  // /api/tabs never waits for it; a later poll picks up the result.
+  // Returns the icon as a data: URL, falling back to the original url while it downloads.
   const getFaviconDataUrl = (tabId, url) => {
     if (!url) return '';
     // 1.4 allows for base64 being about a third larger than the file itself.
@@ -97,7 +95,7 @@ export const createFaviconLoader = ({ getClient, sendCommand }) => {
         })
         .finally(() => pending.delete(url));
     }
-    return '';
+    return url;
   };
 
   return { getFaviconDataUrl };
