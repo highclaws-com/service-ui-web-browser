@@ -59,8 +59,8 @@ export const createFaviconLoader = ({ getClient, sendCommand }) => {
 
       const contentType = Object.entries(resource.headers || {})
         .find(([name]) => name.toLowerCase() === 'content-type')?.[1];
-      const type = (contentType || 'image/x-icon').split(';')[0].trim().toLowerCase();
-      if (!type.startsWith('image/')) return '';
+      let type = (contentType || '').split(';')[0].trim().toLowerCase();
+      if (!type.startsWith('image/')) type = 'image/x-icon';
 
       return `data:${type};base64,${body.toString('base64')}`;
     } catch (err) {
