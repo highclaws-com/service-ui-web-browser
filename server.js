@@ -90,7 +90,7 @@ const listTabs = async () => {
     }));
 };
 
-const { getFaviconDataUrl } = createFaviconLoader({ getClient, sendCommand });
+const { getFaviconDataUrl, getCachedFaviconDataUrl } = createFaviconLoader({ getClient, sendCommand });
 
 const setTargetColorScheme = async (id, scheme, reload = false) => {
   let state;
@@ -208,6 +208,11 @@ app.get('/api/tabs', async (req, res) => {
     console.error('API Error (tabs):', err);
     res.status(500).json({ error: err.message });
   }
+});
+
+// e.g. url=https://github.com/favicon.ico -> 'data:image/x-icon;base64,AAABAA...'
+app.get('/api/favicon', (req, res) => {
+  res.json({ dataUrl: getCachedFaviconDataUrl(req.query.url) });
 });
 
 app.post('/api/switch-tab/:id', async (req, res) => {

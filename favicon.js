@@ -98,5 +98,8 @@ export const createFaviconLoader = ({ getClient, sendCommand }) => {
     return url;
   };
 
-  return { getFaviconDataUrl };
+  // Returns the downloaded icon as a data: URL, or '' if it is not cached.
+  const getCachedFaviconDataUrl = (url) => cache.get(url)?.dataUrl || '';
+
+  return { getFaviconDataUrl, getCachedFaviconDataUrl };
 };
