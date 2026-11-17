@@ -24,9 +24,9 @@ let browserLanguage;
 
 app.use(express.json());
 
-// Rejects when a DevTools step does not finish within 3 seconds, so one
-// unresponsive tab cannot hold an API request open.
-const withTimeout = async (promise, label) => {
+// Rejects when a DevTools step does not finish within 3 seconds by default, so
+// one unresponsive tab cannot hold an API request open.
+const withTimeout = async (promise, label, timeoutMs = 3000) => {
   let timer;
   try {
     return await Promise.race([
@@ -34,7 +34,7 @@ const withTimeout = async (promise, label) => {
       new Promise((resolve, reject) => {
         timer = setTimeout(() => {
           reject(new Error(`${label} timed out`));
-        }, 3000);
+        }, timeoutMs);
       })
     ]);
   } finally {
@@ -53,8 +53,8 @@ const getClient = async (target) => {
   }
 };
 
-const sendCommand = (client, method, params = {}) =>
-  withTimeout(client.send(method, params), `DevTools command ${method}`);
+const sendCommand = (client, method, params = {}, timeoutMs) =>
+  withTimeout(client.send(method, params), `DevTools command ${method}`, timeoutMs);
 
 const closeTargetPreferenceSession = async (id) => {
   const session = targetPreferenceSessions.get(id);

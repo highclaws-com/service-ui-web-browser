@@ -5,7 +5,8 @@
 
 const FAVICON_MAX_BYTES = 32 * 1024;
 const FAVICON_CACHE_SIZE = 200;
-const FAVICON_RETRY_MS = 60 * 1000;
+const FAVICON_RETRY_MS = 30 * 1000;
+const FAVICON_TIMEOUT_MS = 10 * 1000;
 
 // getClient(targetId) and sendCommand(client, method, params) are the
 // DevTools helpers from server.js, passed in so this module needs no
@@ -16,6 +17,9 @@ export const createFaviconLoader = ({ getClient, sendCommand }) => {
   const cache = new Map();
   const pending = new Set();
 
+  const sendWithFaviconTimeout = (client, method, params) =>
+    sendCommand(client, method, params, FAVICON_TIMEOUT_MS);
+
   // Reads a DevTools stream into a buffer. Returns null when it is larger
   // than maxBytes.
   const readStream = async (client, handle, maxBytes) => {
@@ -23,7 +27,7 @@ export const createFaviconLoader = ({ getClient, sendCommand }) => {
     let size = 0;
     try {
       for (;;) {
-        const { data, base64Encoded, eof } = await sendCommand(client, 'IO.read', { handle, size: 65536 });
+        const { data, base64Encoded, eof } = await sendWithFaviconTimeout(client, 'IO.read', { handle, size: 65536 });
         const chunk = Buffer.from(data, base64Encoded ? 'base64' : 'utf8');
         size += chunk.length;
         if (size > maxBytes) return null;
@@ -31,7 +35,7 @@ export const createFaviconLoader = ({ getClient, sendCommand }) => {
         if (eof) return Buffer.concat(chunks);
       }
     } finally {
-      await client.send('IO.close', { handle }).catch(() => {});
+      await sendWithFaviconTimeout(client, 'IO.close', { handle }).catch(() => {});
     }
   };
 
@@ -39,10 +43,10 @@ export const createFaviconLoader = ({ getClient, sendCommand }) => {
     let client;
     try {
       client = await getClient(tabId);
-      const { frameTree } = await sendCommand(client, 'Page.getFrameTree');
+      const { frameTree } = await sendWithFaviconTimeout(client, 'Page.getFrameTree');
       // Loads the icon as the tab itself would, with its cookies and network
       // access, and without the cross-site checks that apply to the UI.
-      const { resource } = await sendCommand(client, 'Network.loadNetworkResource', {
+      const { resource } = await sendWithFaviconTimeout(client, 'Network.loadNetworkResource', {
         frameId: frameTree.frame.id,
         url,
         options: { disableCache: false, includeCredentials: true }
