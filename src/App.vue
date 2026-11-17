@@ -24,7 +24,7 @@
               <img
                 v-if="tab.faviconUrl && !faviconFailed[tab.faviconUrl]"
                 class="favicon"
-                :src="tab.faviconUrl"
+                :src="resolveCachedFavicon(tab.faviconUrl)"
                 alt=""
                 @error="faviconFailed[tab.faviconUrl] = true"
               />
@@ -301,6 +301,15 @@ const copyActiveUrl = async () => {
     toast.add({ severity: 'success', summary: t('url_copied'), life: 2000 })
   } catch (err) {
     toast.add({ severity: 'error', summary: t('url_copy_failed'), life: 2500 })
+  }
+}
+
+const resolveCachedFavicon = (faviconUrl) => {
+  if (faviconUrl.startsWith('cache:')) {
+    const url = encodeURIComponent(faviconUrl.slice(6))
+    return `${apiBase}/api/favicon?url=${url}`
+  } else {
+    return faviconUrl
   }
 }
 

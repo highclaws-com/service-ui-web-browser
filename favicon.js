@@ -1,9 +1,11 @@
-// Favicons are sent to the UI as data: URLs. The sandboxed browser downloads
+// Favicons are sent to the UI as 'cache:<url>'. The sandboxed browser downloads
 // them, because the user's own browser often cannot: the site may refuse
 // cross-site image loads, need the tab's cookies, or only be reachable from
 // inside the sandbox.
 
 const FAVICON_MAX_BYTES = 32 * 1024;
+// 1.4 allows for base64 being about a third larger than the file itself.
+const FAVICON_DATA_STR_MAX_BYTES = FAVICON_MAX_BYTES * 1.4;
 const FAVICON_CACHE_SIZE = 200;
 const FAVICON_RETRY_MS = 30 * 1000;
 const FAVICON_TIMEOUT_MS = 10 * 1000;
@@ -15,7 +17,7 @@ export const createFaviconLoader = ({ getClient, sendCommand }) => {
   // faviconUrl -> { dataUrl, retryAt }. An empty dataUrl is a failed download,
   // kept until retryAt so a broken icon is not downloaded again on every poll.
   const cache = new Map();
-  const pending = new Set();
+  const pending = new Map();
 
   const sendWithFaviconTimeout = (client, method, params) =>
     sendCommand(client, method, params, FAVICON_TIMEOUT_MS);
@@ -71,35 +73,45 @@ export const createFaviconLoader = ({ getClient, sendCommand }) => {
     }
   };
 
-  // Returns the icon as a data: URL, falling back to the original url while it downloads.
-  const getFaviconDataUrl = (tabId, url) => {
-    if (!url) return '';
-    // 1.4 allows for base64 being about a third larger than the file itself.
+  // Returns 'cache:<url>'; /api/favicon waits for the icon while it downloads.
+  const cacheFavicon = (tabId, url) => {
     if (url.startsWith('data:')) {
-      return url.startsWith('data:image/') && url.length <= FAVICON_MAX_BYTES * 1.4 ? url : '';
+      return (url.startsWith('data:image/') && url.length <= FAVICON_DATA_STR_MAX_BYTES) ? url : '';
     }
+    // Cannot download, e.g. chrome://newtab/icon.png or ''.
     if (!/^https?:/i.test(url)) return '';
 
     const cached = cache.get(url);
-    if (cached && (cached.dataUrl || Date.now() < cached.retryAt)) return cached.dataUrl;
+    // Download failed less than FAVICON_RETRY_MS ago; wait before retrying.
+    if (cached && !cached.dataUrl && Date.now() < cached.retryAt) return '';
 
-    if (!pending.has(url)) {
-      pending.add(url);
-      fetchDataUrl(tabId, url)
+    // Not cached yet, download it now.
+    if (!cached?.dataUrl && !pending.has(url)) {
+      pending.set(url, fetchDataUrl(tabId, url)
+        /* dataUrl is the downloaded icon, e.g. data:image/x-icon;base64,AAABAA... */
         .then((dataUrl) => {
           cache.delete(url);
           if (cache.size >= FAVICON_CACHE_SIZE) {
             cache.delete(cache.keys().next().value);
           }
-          cache.set(url, { dataUrl, retryAt: Date.now() + FAVICON_RETRY_MS });
+          cache.set(url, {
+            dataUrl,
+            retryAt: Date.now() + FAVICON_RETRY_MS
+          });
         })
-        .finally(() => pending.delete(url));
+        .finally(() =>
+          pending.delete(url)
+        ));
     }
-    return url;
+    // Already cached or downloading, use url as the key.
+    return `cache:${url}`;
   };
 
-  // Returns the downloaded icon as a data: URL, or '' if it is not cached.
-  const getCachedFaviconDataUrl = (url) => cache.get(url)?.dataUrl || '';
-
-  return { getFaviconDataUrl, getCachedFaviconDataUrl };
+  // Returns the downloaded icon as a data: URL, waiting while it downloads,
+  // or '' if it is not cached.
+  const getCachedFaviconDataUrl = async (url) => {
+    await pending.get(url);
+    return cache.get(url)?.dataUrl || '';
+  };
+  return { cacheFavicon, getCachedFaviconDataUrl };
 };

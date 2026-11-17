@@ -90,7 +90,7 @@ const listTabs = async () => {
     }));
 };
 
-const { getFaviconDataUrl, getCachedFaviconDataUrl } = createFaviconLoader({ getClient, sendCommand });
+const { cacheFavicon, getCachedFaviconDataUrl } = createFaviconLoader({ getClient, sendCommand });
 
 const setTargetColorScheme = async (id, scheme, reload = false) => {
   let state;
@@ -201,7 +201,7 @@ app.get('/api/tabs', async (req, res) => {
     const visibleStates = await getTabVisibilityStates(tabs);
     res.json(tabs.map((tab, index) => ({
       ...tab,
-      faviconUrl: getFaviconDataUrl(tab.id, tab.faviconUrl),
+      faviconUrl: cacheFavicon(tab.id, tab.faviconUrl),
       visible: visibleStates[index]
     })));
   } catch (err) {
@@ -210,9 +210,20 @@ app.get('/api/tabs', async (req, res) => {
   }
 });
 
-// e.g. url=https://github.com/favicon.ico -> 'data:image/x-icon;base64,AAABAA...'
-app.get('/api/favicon', (req, res) => {
-  res.json({ dataUrl: getCachedFaviconDataUrl(req.query.url) });
+// e.g. url=https://github.com/favicon.ico -> the cached icon as an image.
+app.get('/api/favicon', async (req, res) => {
+  const dataUrl = await getCachedFaviconDataUrl(req.query.url);
+  if (dataUrl) {
+    const icon = await fetch(dataUrl);
+    res.set({
+      'Cache-Control': 'public, max-age=86400',
+      'Content-Security-Policy': 'sandbox'
+    });
+    res.type(icon.headers.get('content-type'));
+    res.send(Buffer.from(await icon.arrayBuffer()));
+  } else {
+    res.status(404).end();
+  }
 });
 
 app.post('/api/switch-tab/:id', async (req, res) => {
