@@ -318,10 +318,21 @@ app.post('/api/forward/:id?', async (req, res) => {
   }
 });
 
+// Fixes a black viewer: sometimes the kiosk window gets minimized in X while
+// Chromium still reports fullscreen. The first "normal" leaves
+// fullscreen, the second un-minimizes, then "fullscreen" restores kiosk.
+const restoreWindow = async (client) => {
+  const { windowId } = await sendCommand(client, 'Browser.getWindowForTarget');
+  for (const windowState of ['normal', 'normal', 'fullscreen']) {
+    await sendCommand(client, 'Browser.setWindowBounds', { windowId, bounds: { windowState } });
+  }
+};
+
 app.post('/api/reload/:id?', async (req, res) => {
   let client;
   try {
     client = await getClient(req.params.id);
+    await restoreWindow(client);
     await sendCommand(client, 'Page.reload', { ignoreCache: false });
     res.json({ status: 'ok' });
   } catch (err) {

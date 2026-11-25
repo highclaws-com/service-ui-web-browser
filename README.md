@@ -15,5 +15,5 @@ Web-based UI for remote browser control via Chrome DevTools Protocol (CDP).
 | `POST` | `/api/close-tab/:id` | Close tab |
 | `POST` | `/api/back/:id?` | Navigate back |
 | `POST` | `/api/forward/:id?` | Navigate forward |
-| `POST` | `/api/reload/:id?` | Reload page |
+| `POST` | `/api/reload/:id?` | Restore the browser window and reload page |
 | `POST` | `/api/color-scheme` | Set light/dark mode |
