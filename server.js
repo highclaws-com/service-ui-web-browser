@@ -216,7 +216,7 @@ app.get('/api/favicon', async (req, res) => {
   if (dataUrl) {
     const icon = await fetch(dataUrl);
     res.set({
-      'Cache-Control': 'public, max-age=86400',
+      'Cache-Control': 'private, max-age=3600',
       'Content-Security-Policy': 'sandbox'
     });
     res.type(icon.headers.get('content-type'));
