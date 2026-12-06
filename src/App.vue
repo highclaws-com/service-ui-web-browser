@@ -52,7 +52,7 @@
       <template #start>
         <Button icon="pi pi-clone" rounded text size="small" class="drawer-toggle" :aria-label="t('open_tabs')" v-tooltip.bottom="t('open_tabs')" @click="drawerVisible = true" />
         <div class="title-block">
-          <span class="toolbar-title">{{ t('app_title') }}</span>
+          <span class="reflected-section-title">{{ t('app_title') }}</span>
         </div>
       </template>
       <template #end>
@@ -702,12 +702,20 @@ onUnmounted(() => {
   min-width: 0;
 }
 
-.toolbar-title {
-  max-width: 34vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 400;
+.reflected-section-title {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  color: var(--p-orange-600);
+  letter-spacing: 0.01em;
+  padding: 0 0.08em;
+  background: linear-gradient(
+    to top,
+    rgb(234 88 12 / 0.16) 0 42%,
+    transparent 42% 100%
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .theater-controls {
@@ -892,10 +900,6 @@ onUnmounted(() => {
 @media (max-width: 760px) {
   .actions-group {
     gap: 0.75rem;
-  }
-
-  .toolbar-title {
-    max-width: 48vw;
   }
 
   .stage {
