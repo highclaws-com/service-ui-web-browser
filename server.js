@@ -323,8 +323,11 @@ app.post('/api/forward/:id?', async (req, res) => {
 // fullscreen, the second un-minimizes, then "fullscreen" restores kiosk.
 const restoreWindow = async (client) => {
   const { windowId } = await sendCommand(client, 'Browser.getWindowForTarget');
-  for (const windowState of ['normal', 'normal', 'fullscreen']) {
-    await sendCommand(client, 'Browser.setWindowBounds', { windowId, bounds: { windowState } });
+  const { bounds } = await sendCommand(client, 'Browser.getWindowBounds', { windowId });
+  if (bounds.windowState !== 'fullscreen') {
+    for (const windowState of ['normal', 'normal', 'fullscreen']) {
+      await sendCommand(client, 'Browser.setWindowBounds', { windowId, bounds: { windowState } });
+    }
   }
 };
 
