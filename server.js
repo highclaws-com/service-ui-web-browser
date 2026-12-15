@@ -138,11 +138,11 @@ const setTargetLanguage = async (id, language, reload = false) => {
   let state;
   try {
     state = await getTargetPreferenceSession(id);
-    // Keep language emulation header-based and separate from color-scheme
-    // emulation. Using setUserAgentOverride here would reset dark tabs to light.
-    await sendCommand(state.client, 'Network.enable');
-    await sendCommand(state.client, 'Network.setExtraHTTPHeaders', {
-      headers: { 'Accept-Language': acceptLanguage }
+    // Unlike an Accept-Language header, this also sets navigator.language(s).
+    // An empty userAgent keeps the browser's own user agent.
+    await sendCommand(state.client, 'Emulation.setUserAgentOverride', {
+      userAgent: '',
+      acceptLanguage
     });
     await sendCommand(state.client, 'Emulation.setLocaleOverride', { locale });
     if (reload) {
@@ -267,9 +267,9 @@ app.post('/api/new-tab', async (req, res) => {
           { name: 'prefers-color-scheme', value: browserColorScheme }
         ]
       });
-      await sendCommand(state.client, 'Network.enable');
-      await sendCommand(state.client, 'Network.setExtraHTTPHeaders', {
-        headers: { 'Accept-Language': acceptLanguage }
+      await sendCommand(state.client, 'Emulation.setUserAgentOverride', {
+        userAgent: '',
+        acceptLanguage
       });
       await sendCommand(state.client, 'Emulation.setLocaleOverride', { locale });
       await sendCommand(state.client, 'Page.navigate', { url });

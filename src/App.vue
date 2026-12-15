@@ -378,6 +378,9 @@ const newTab = async () => {
   const language = i18next.language || 'en-US'
   // gl=us keeps the sandbox's location from being shown on the Google homepage.
   // Google needs an explicit hl only when the selected language is English.
+  // Accepted: hl pins the page, so a Google tab opened in English stays English
+  // after any language switch, e.g. ?hl=en-US&gl=us still reloads in English
+  // after switching to de-DE. Open a new tab to get the new language.
   const google_url = language === 'en-US'
     ? `https://www.google.com/?hl=${language}&gl=us`
     : 'https://www.google.com/?gl=us'
