@@ -61,20 +61,24 @@ const closeTargetPreferenceSession = async (id) => {
   if (!session) return;
 
   targetPreferenceSessions.delete(id);
-  await session.client.close().catch(() => {});
+  await session.then(({ client }) => client.close()).catch(() => {});
 };
 
-const getTargetPreferenceSession = async (id) => {
-  const existing = targetPreferenceSessions.get(id);
-  if (existing) return existing;
-
-  const client = await getClient(id);
-  const session = { client };
-  targetPreferenceSessions.set(id, session);
-  client.once('disconnect', () => {
-    targetPreferenceSessions.delete(id);
-  });
-  return session;
+const getTargetPreferenceSession = (id) => {
+  if (!targetPreferenceSessions.has(id)) {
+    const forget = () => {
+      if (targetPreferenceSessions.get(id) === session) {
+        targetPreferenceSessions.delete(id);
+      }
+    };
+    const session = getClient(id).then((client) => {
+      client.once('disconnect', forget);
+      return { client };
+    });
+    session.catch(forget);
+    targetPreferenceSessions.set(id, session);
+  }
+  return targetPreferenceSessions.get(id);
 };
 
 const listTabs = async () => {
