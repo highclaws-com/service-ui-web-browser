@@ -420,13 +420,21 @@ const reloadTab = async () => {
   await loadTabs()
 }
 
+let inputQueue = Promise.resolve()
+
+const queueInput = (send) => {
+  const sent = inputQueue.then(send)
+  inputQueue = sent.catch(() => null)
+  return sent
+}
+
 const sendBrowserText = async (text) => {
   if (!text) return
-  return api('/api/type', {
+  return queueInput(() => api(targetPath('/api/type'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text })
-  })
+  }))
 }
 
 const pasteClipboard = async () => {
@@ -440,11 +448,11 @@ const pasteClipboard = async () => {
 }
 
 const sendBrowserKey = async (key) => {
-  await api(targetPath('/api/key'), {
+  await queueInput(() => api(targetPath('/api/key'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ key })
-  }).catch(() => null)
+  })).catch(() => null)
 }
 
 const clearMobileKeyboardInput = () => {

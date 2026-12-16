@@ -358,13 +358,7 @@ app.post('/api/type/:id?', async (req, res) => {
       return res.json({ status: 'ok' });
     }
 
-    let targetId = req.params.id;
-    if (!targetId) {
-      const tabs = await listTabs();
-      const visibleStates = await getTabVisibilityStates(tabs);
-      targetId = tabs.find((tab, index) => visibleStates[index])?.id;
-    }
-    client = await getClient(targetId);
+    client = await getClient(req.params.id);
     await sendCommand(client, 'Input.insertText', { text });
     res.json({ status: 'ok' });
   } catch (err) {
